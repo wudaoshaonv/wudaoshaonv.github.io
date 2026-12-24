@@ -20,13 +20,89 @@ let lastTrigger;
 let toastTimer;
 let galleryObserver;
 
-one(".portrait").addEventListener("click", () => {
+const space = document.documentElement;
+const wardrobe = one(".wardrobe");
+const motion = one(".motion-option input");
+const intro = one(".intro");
+const collage = one(".scrap");
+
+function setPreference(key, value) {
+  space.dataset[key] = value;
+  try {
+    localStorage.setItem("aijia-" + key, value);
+  } catch {
+    // A private browser may only allow a choice for the current page.
+  }
+}
+
+for (const theme of all(".themes input")) {
+  theme.checked = theme.value === (space.dataset.skin || "sky");
+  theme.addEventListener("change", () => setPreference("skin", theme.value));
+}
+
+function resetCollage() {
+  collage.style.removeProperty("--dx");
+  collage.style.removeProperty("--dy");
+}
+
+function syncMotion() {
+  motion.checked = space.dataset.motion === "on" || (space.dataset.motion !== "off" && !reduced.matches);
+  if (motion.checked) return;
+  resetCollage();
+  all(".confetti").forEach(star => star.remove());
+  one(".me").getAnimations().forEach(animation => animation.cancel());
+}
+syncMotion();
+reduced.addEventListener("change", syncMotion);
+motion.addEventListener("change", () => {
+  setPreference("motion", motion.checked ? "on" : "off");
+  syncMotion();
+});
+
+intro.addEventListener("pointermove", event => {
+  if (!motion.checked || event.pointerType !== "mouse") return;
+  const box = intro.getBoundingClientRect();
+  collage.style.setProperty("--dx", ((event.clientX - box.left) / box.width - .5) * 28 + "px");
+  collage.style.setProperty("--dy", ((event.clientY - box.top) / box.height - .5) * 24 + "px");
+});
+intro.addEventListener("pointerleave", resetCollage);
+
+function scatterStars(event) {
+  const box = collage.getBoundingClientRect();
+  const x = event.detail ? event.clientX - box.left : box.width * .5;
+  const y = event.detail ? event.clientY - box.top : box.height * .5;
+  const colors = ["#fff", "var(--pink)", "var(--sun)", "var(--blue)"];
+  for (let i = 0; i < 12; i++) {
+    const star = document.createElement("i");
+    star.className = "confetti";
+    star.setAttribute("aria-hidden", "true");
+    star.style.background = colors[i % colors.length];
+    star.style.width = (12 + Math.random() * 16) + "px";
+    star.style.left = x + "px";
+    star.style.top = y + "px";
+    collage.append(star);
+    const angle = i * Math.PI / 6;
+    const radius = box.width * (.14 + Math.random() * .2);
+    const dx = Math.cos(angle) * radius;
+    const dy = Math.sin(angle) * radius;
+    const flight = star.animate([
+      {transform:"translate(-50%,-50%) scale(.4)"},
+      {transform:`translate(${dx * .65}px,${dy * .65}px) rotate(55deg)`,opacity:1,offset:.38},
+      {transform:`translate(${dx}px,${dy + 24}px) rotate(110deg) scale(.2)`,opacity:0}
+    ], {duration:720,easing:"ease-out"});
+    flight.onfinish = () => star.remove();
+  }
+}
+
+one(".portrait").addEventListener("click", event => {
   portraitIndex = (portraitIndex+1)%portraits.length;
   const [file,label] = portraits[portraitIndex];
   const image = one(".me");
   image.src = "assets/"+file+".webp";
   image.alt = label;
-  if (!reduced.matches) image.animate([
+  if (!motion.checked) return;
+  scatterStars(event);
+  image.animate([
     {transform:"rotate(6deg) scale(.88)",opacity:.45},
     {transform:"rotate(-3deg) scale(1.025)"},
     {transform:"none",opacity:1}
@@ -43,8 +119,16 @@ function setMenu(isOpen) {
 menu.addEventListener("click",()=>setMenu(menu.getAttribute("aria-expanded")==="false"));
 document.addEventListener("click",e=>{
   if(!e.target.closest(".menu")) setMenu(false);
+  if (!wardrobe.contains(e.target)) wardrobe.open = false;
+});
+wardrobe.addEventListener("focusout", event => {
+  if (event.relatedTarget && !wardrobe.contains(event.relatedTarget)) wardrobe.open = false;
 });
 document.addEventListener("keydown",e=>{
+  if (e.key === "Escape" && wardrobe.open) {
+    wardrobe.open = false;
+    wardrobe.querySelector("summary").focus();
+  }
   if (e.key==="Escape" && menu.getAttribute("aria-expanded")==="true") {
     setMenu(false);
     menu.focus();
@@ -91,7 +175,7 @@ function coverFor(item) {
 
 function projectCard(item) {
   const tone = item.color ? ` style="--tone:${item.color}"` : "";
-  return `<button class="project" data-case="${item.id}">
+  const card = `<button class="project" data-case="${item.id}">
     <span class="cover"${tone}>
       <span aria-hidden="true">${coverFor(item)}</span>
       <span class="project-kicker"><span>${item.label}</span></span>
@@ -99,6 +183,10 @@ function projectCard(item) {
     <span class="project-title">${item.title}${arrow}</span>
     <span class="project-desc">${item.desc}</span>
   </button>`;
+  if (item.id !== "lead") return card;
+  return `<div class="linked-project">${card}
+    <a href="${item.link[1]}" target="_blank" rel="noopener noreferrer">${item.link[0]}${arrow}</a>
+  </div>`;
 }
 one("#work .project-list").innerHTML = projects.map(projectCard).join("");
 one(".explore-list").innerHTML = explorations.map(projectCard).join("");
@@ -316,7 +404,7 @@ function setupGallery(){
   all("[data-step]").forEach(b=>b.addEventListener("click",()=>{
     const jump=cells.length%visible===0 ? visible : 1;
     const target=index+Number(b.dataset.step)*jump;
-    strip.scrollTo({left:target*step(),behavior:reduced.matches?"instant":"smooth"});
+    strip.scrollTo({left:target*step(),behavior:motion.checked?"smooth":"instant"});
   }));
   update();
   galleryObserver=new ResizeObserver(update);

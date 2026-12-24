@@ -268,8 +268,9 @@ const explorations = [
     ]
   },
   {
-    id: "lead", title: "智拓 FirstLead", label: "外贸获客 · 产品研究",
-    desc: "智拓帮助外贸企业寻找海外买家、撰写开发信、跟进询盘。我用雪镜出口做了一次产品拆解。",
+    id: "lead", title: "智拓", label: "外贸获客 · 产品研究",
+    link: ["访问智拓官网", "https://www.zhituoyuan.com/"],
+    desc: "智拓用 AI 帮外贸企业筛选海外客户、起草开发信，交由业务员审核发送。我用雪镜出口做了一次产品拆解。",
     intro: "雪镜厂把起订量从 500 副降到 200 副，值得跟进的买家会多出谁？我参考智拓的外贸获客流程做了一个交互示例，三家德国买家均为虚构。",
     illustration: ["explore-lead","外贸开发信模拟练习"],
     cover: "lead-cover",
