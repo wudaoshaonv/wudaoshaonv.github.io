@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>拾影 · 电影推荐系统</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="movies.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="wrap toolbar">
+      <button class="logo" type="button" aria-label="拾影首页" data-page="home">
+        <img src="posters/movies.webp" width="142" alt="MOVIES">
+      </button>
+      <nav aria-label="电影">
+        <button data-page="home">推荐片单</button>
+        <button data-page="library">影片类别</button>
+        <button data-page="ratings">我的评分</button>
+      </nav>
+      <form id="search" role="search">
+        <input type="search" aria-label="搜索中英文片名" placeholder="试试搜 seconds" maxlength="80">
+        <button>搜索</button>
+      </form>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="masthead">
+      <h1>拾影</h1>
+      <span>原型交互复现 · 示例片库</span>
+    </div>
+    <div id="shelves"></div>
+  </main>
+  <div class="notice" hidden>
+    <span role="status"></span>
+    <button data-page="home">查看推荐</button>
+    <button class="close" aria-label="关闭提示">×</button>
+  </div>
+  <dialog aria-labelledby="film-title">
+    <button type="button" class="close" aria-label="关闭详情">×</button>
+    <div class="detail">
+      <img alt="">
+      <div>
+        <h2 id="film-title"></h2>
+        <p class="original"></p>
+        <p class="metadata"></p>
+        <p class="rate-hint">我的评分</p>
+        <div class="stars"></div>
+      </div>
+    </div>
+    <form id="labels">
+      <label for="tag">我的标签</label>
+      <div id="tags"></div>
+      <div class="add">
+        <input id="tag" maxlength="18" placeholder="给影片加个标签" required>
+        <button>添加</button>
+      </div>
+    </form>
+    <button class="primary" data-page="home">查看实时推荐</button>
+  </dialog>
+  <template id="film-card">
+    <article>
+      <button class="film">
+        <img alt="">
+        <strong></strong>
+        <span></span>
+      </button>
+      <div class="stars"></div>
+    </article>
+  </template>
+</body>
+</html>
