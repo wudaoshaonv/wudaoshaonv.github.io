@@ -245,7 +245,13 @@ function resetZoom() {
   frame.scrollTo(0,0);
 }
 
-function previewScreens(screens, start, context) {
+function relatedLink(title, demo) {
+  if (!demo) return "";
+  const [label, href] = demo;
+  return `<a class="related-link" href="${href}" target="_blank" rel="noopener noreferrer" aria-label="${title} · ${label}（新窗口）">${label}${arrow}</a>`;
+}
+
+function previewScreens(screens, start, context, related) {
   let index = start;
   const render = () => {
     const [file,title,caption,action] = screens[index];
@@ -254,6 +260,8 @@ function previewScreens(screens, start, context) {
     zoom.innerHTML = picture(file,"",title,"high");
     one("#image-context").textContent = context;
     one("#image-title").textContent = title;
+    one(".view-info .related-link")?.remove();
+    one("#image-title").insertAdjacentHTML("afterend",relatedLink(title,related?.[file]));
     one("#image-caption").textContent = caption;
     one(".view-count").textContent = (index+1)+" / "+screens.length;
     back.disabled = index === 0;
@@ -318,11 +326,11 @@ function setupPreviews(item) {
     });
   }
   if (!item.preview) return;
-  all(".case-gallery a").forEach((link,i) => {
+  all(".case-gallery figure > a").forEach((link,i) => {
     link.addEventListener("click",e => {
       if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
-      previewScreens(item.gallery,i,item.title);
+      previewScreens(item.gallery,i,item.title,item.related);
     });
   });
   if (item.walkthrough) {
@@ -384,9 +392,11 @@ function galleryFor(item) {
   const slides = item.gallery.map(([file,title,description],index) => {
     const previewFile = item.id === "stock" ? "preview/"+file : file;
     const image = picture(previewFile,"",title,index < visible ? "high" : "low");
+    const launch = relatedLink(title,item.related?.[file]);
+    const heading = launch ? `<span class="screen-actions"><b>${title}</b>${launch}</span>` : `<b>${title}</b>`;
     return `<figure>
       <a href="assets/${file}.webp" target="_blank" rel="noopener" aria-label="放大查看${title}">${image}</a>
-      <figcaption class="screen-note"><b>${title}</b>${description}</figcaption>
+      <figcaption class="screen-note">${heading}${description}</figcaption>
     </figure>`;
   }).join("");
   return `<div class="case-media ${item.source?"public-gallery":""}">

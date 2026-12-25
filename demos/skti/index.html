@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SKTI · 你是哪种雪场角色</title>
+<style>
+  /* ===== SKTI · 与 AVE 同族的冷薄荷设计语言（token 继承 AVE styles.css） ===== */
+  :root{
+    --paper:#f4f7f5;      /* AVE 底色：冷薄荷灰白 */
+    --white:#ffffff;
+    --ink:#171b1a;        /* AVE 近黑墨 */
+    --muted:#6d7772;      /* AVE 次要文字 */
+    --line:#d7dfda;       /* AVE 细描边 */
+    --soft-line:#e6ebe8;
+    --signal:#ff4f32;     /* AVE 朱橘：主 CTA + 鉴定图章 */
+    --signal-dark:#d83d26;
+    --acid:#c7f36b;       /* AVE 酸绿：选中 / 进度 */
+    --ice:#8bd7d1;        /* AVE 冰蓝：辅助信息 */
+    --blue:#4874ee;       /* AVE 链接 / focus */
+    --frost:#e3ecec;      /* SKTI 专属：档案分区冷层 */
+    --stamp:#ff4f32;
+    --shadow:0 14px 35px rgba(28,41,36,.11);   /* AVE 阴影 */
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,monospace;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:#dfe7e2;
+    font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    color:var(--ink);text-rendering:optimizeLegibility;font-synthesis:none;}
+  body{display:flex;align-items:center;justify-content:center;min-height:100dvh;padding:18px 0;}
+  .device{position:relative;width:min(430px,100vw);height:min(900px,calc(100dvh - 36px));min-height:640px;
+    background:var(--paper);border:1px solid rgba(20,37,29,.14);border-radius:24px;overflow:hidden;
+    box-shadow:var(--shadow);display:flex;flex-direction:column;}
+  @media (max-width:430px){body{padding:0}.device{width:100vw;height:100dvh;border-radius:0;border:0}}
+  .statusbar{height:44px;flex:0 0 44px;display:flex;align-items:center;justify-content:space-between;
+    padding:0 24px;font-size:13px;font-weight:700;color:var(--ink);z-index:20}
+  .statusbar .demo{font-family:var(--mono);background:var(--ink);color:#fff;font-size:10px;padding:2px 8px;border-radius:6px;letter-spacing:1px}
+  .screens{position:relative;flex:1 1 auto;overflow:hidden}
+  .screen{position:absolute;inset:0;overflow-y:auto;padding:6px 20px 30px;display:none;background:var(--paper);-webkit-overflow-scrolling:touch}
+  .screen.active{display:block}
+  .screen::-webkit-scrollbar{display:none}
+  .btn{display:block;width:100%;border:0;border-radius:14px;padding:16px;font-size:16px;font-weight:800;color:#fff;
+    background:var(--signal);box-shadow:0 10px 22px rgba(255,79,50,.28);cursor:pointer;letter-spacing:.5px}
+  .btn:active{transform:scale(.99)}
+  button:focus-visible{outline:3px solid rgba(72,116,238,.38);outline-offset:2px}
+
+  /* ===== cover：一份「待鉴定」的雪场生物档案封皮 ===== */
+  #s-cover{flex-direction:column;justify-content:center;padding:34px 30px}
+  #s-cover.active{display:flex}
+  #s-cover:before{content:"";position:absolute;inset:16px;border:1.5px solid var(--ink);border-radius:16px;pointer-events:none;opacity:.14}
+  #s-cover .filecode{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:2px;color:var(--muted)}
+  #s-cover .filecode b{color:var(--signal)}
+  #s-cover .kicker{font-size:12px;font-weight:800;letter-spacing:1px;color:var(--muted);margin-top:26px}
+  #s-cover h1{font-size:52px;font-weight:900;letter-spacing:1px;line-height:1.02;margin:6px 0 0}
+  #s-cover h1 .dot{color:var(--signal)}
+  #s-cover .zh{font-size:19px;font-weight:800;margin-top:10px}
+  #s-cover .sub{font-size:14px;line-height:1.7;color:var(--muted);margin:12px 0 0;max-width:300px}
+  #s-cover .sub b{color:var(--ink)}
+  #s-cover .specimen{margin:24px 0 0;display:flex;align-items:center;gap:14px;background:var(--white);
+    border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:var(--shadow)}
+  #s-cover .specimen .q{font-size:34px;width:52px;height:52px;flex:0 0 auto;display:grid;place-items:center;
+    background:var(--frost);border-radius:12px}
+  #s-cover .specimen .stx b{font-size:14px;font-weight:800;display:block}
+  #s-cover .specimen .stx span{font-size:12px;color:var(--muted)}
+  #s-cover .meta{display:flex;gap:0;margin:20px 0 26px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--white)}
+  #s-cover .meta>div{flex:1;text-align:center;padding:12px 4px;border-right:1px solid var(--soft-line)}
+  #s-cover .meta>div:last-child{border-right:0}
+  #s-cover .meta b{font-size:22px;font-weight:900;display:block;font-family:var(--mono)}
+  #s-cover .meta span{font-size:11px;color:var(--muted)}
+  #s-cover .tip{font-size:11.5px;color:var(--muted);margin-top:14px;text-align:center}
+
+  /* ===== quiz ===== */
+  .qtop{padding:14px 2px 4px}
+  .qbar{height:6px;background:var(--soft-line);border-radius:6px;overflow:hidden;margin:8px 0 4px}
+  .qbar>i{display:block;height:100%;background:var(--acid);border-radius:6px;transition:width .3s ease}
+  .qcount{font-family:var(--mono);font-size:12px;color:var(--muted);font-weight:700;display:flex;justify-content:space-between;align-items:center}
+  .qcat{font-family:var(--mono);font-size:10px;font-weight:800;color:var(--ink);background:var(--frost);border-radius:20px;padding:3px 10px;letter-spacing:1px}
+  .qnum{font-family:var(--mono);font-size:12px;color:var(--signal);font-weight:800;margin:20px 2px 6px;letter-spacing:1px}
+  .qtitle{font-size:22px;font-weight:900;line-height:1.4;margin:0 2px 20px;letter-spacing:.2px}
+  .opt{background:var(--white);border:1.5px solid var(--line);border-radius:14px;padding:15px 15px;margin-bottom:11px;
+    font-size:15px;line-height:1.55;cursor:pointer;display:flex;gap:12px;align-items:flex-start;transition:transform .1s,border-color .15s,background .15s}
+  .opt:active{transform:scale(.985)}
+  .opt .k{flex:0 0 26px;width:26px;height:26px;border-radius:8px;background:var(--frost);color:var(--muted);font-weight:800;
+    font-family:var(--mono);font-size:13px;display:flex;align-items:center;justify-content:center}
+  .opt.sel{border-color:var(--ink);background:#f2f7e4}
+  .opt.sel .k{background:var(--ink);color:var(--acid)}
+  .qback{background:none;border:0;color:var(--muted);font-size:13px;font-weight:700;cursor:pointer;padding:6px 0;margin-top:2px}
+
+  /* ===== tag：用户雪龄标签（纯数据标签 · 不评能力） ===== */
+  .utag{display:inline-flex;align-items:center;gap:5px;background:var(--frost);border:1px solid var(--line);
+    border-radius:20px;padding:4px 12px;font-size:12px;font-weight:700;color:var(--ink);margin-top:10px}
+
+  /* ===== 雪龄选择屏 ===== */
+  #s-tier.active{padding:24px 20px 30px;display:flex;flex-direction:column}
+  .tier-body{margin-top:14px}
+  .tier-avatar{font-size:44px;line-height:1;margin-bottom:12px}
+  .tier-title{font-size:22px;font-weight:900;letter-spacing:.2px;color:var(--ink)}
+  .tier-sub{font-size:13px;line-height:1.7;color:var(--muted);margin:8px 0 20px}
+  .tier-list{display:flex;flex-direction:column;gap:11px}
+  .tier-opt{display:flex;align-items:center;gap:14px;text-align:left;background:var(--white);border:1px solid var(--line);
+    border-radius:14px;padding:13px 15px;cursor:pointer;transition:border-color .15s,background .15s;color:var(--ink);width:100%}
+  .tier-opt .tie{font-size:26px;width:44px;height:44px;flex:0 0 auto;display:grid;place-items:center;background:#f2f7e4;border-radius:12px}
+  .tier-opt strong{display:block;font-size:14.5px;font-weight:800}
+  .tier-opt small{display:block;font-size:12px;color:var(--muted);margin-top:3px;line-height:1.5}
+  .tier-opt:hover{border-color:var(--signal)}
+
+  /* ===== result：一张雪场生物鉴定证书 ===== */
+  #s-result{padding:0 0 30px}
+  .rhead{background:var(--ink);color:#fff;padding:22px 24px 30px;text-align:center;position:relative;overflow:hidden;
+    border-bottom-left-radius:24px;border-bottom-right-radius:24px}
+  .rhead .code{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:2px;color:var(--ice)}
+  .rhead .emoji{font-size:78px;margin:8px 0 2px;filter:drop-shadow(0 8px 16px rgba(0,0,0,.35))}
+  .rhead .nm{font-size:34px;font-weight:900;letter-spacing:1px;margin:2px 0}
+  .rhead .slo{font-size:13.5px;line-height:1.65;color:rgba(255,255,255,.9);max-width:290px;margin:8px auto 0}
+  .rhead-tag{display:inline-flex;align-items:center;gap:5px;margin-top:12px;background:rgba(255,255,255,.12);
+    border:1px solid rgba(255,255,255,.22);border-radius:20px;padding:4px 12px;font-size:12px;font-weight:700;color:var(--acid)}
+  /* 盖章 signature —— 全页唯一的大动效 */
+  .stamp{position:absolute;top:18px;right:24px;transform:rotate(-13deg);border:2.5px solid var(--stamp);color:var(--stamp);
+    font-size:12px;font-weight:900;letter-spacing:1px;padding:5px 8px;border-radius:8px;line-height:1.1;text-align:center;
+    background:rgba(255,79,50,.08);opacity:0;animation:stampin .5s cubic-bezier(.2,1.3,.5,1) .35s forwards}
+  .stamp small{display:block;font-family:var(--mono);font-size:7.5px;font-weight:700;opacity:.85;letter-spacing:.5px;margin-top:1px}
+  @keyframes stampin{0%{opacity:0;transform:rotate(-14deg) scale(2.6)}70%{opacity:1;transform:rotate(-14deg) scale(.92)}100%{opacity:1;transform:rotate(-14deg) scale(1)}}
+  @media (prefers-reduced-motion:reduce){.stamp{animation:none;opacity:1}.screen.active{animation:none}}
+  /* card */
+  .card{background:var(--white);border-radius:16px;box-shadow:var(--shadow);border:1px solid var(--line);margin:16px 20px 0;overflow:hidden}
+  .card .ch{padding:14px 18px 6px;font-family:var(--mono);font-size:11px;font-weight:800;color:var(--muted);letter-spacing:1px;display:flex;align-items:center;gap:7px}
+  .card .cb{padding:2px 18px 16px}
+  .feat{font-size:13.5px;color:#3a4740;line-height:1.7;margin:7px 0;padding-left:20px;position:relative}
+  .feat:before{content:"✓";position:absolute;left:2px;top:0;color:var(--ice);font-weight:900;font-size:13px}
+  .daily{font-size:13px;color:#43514a;line-height:1.7;background:var(--frost);border-radius:14px;padding:13px 15px;margin:0 20px}
+  .daily b{font-family:var(--mono);font-size:11px;letter-spacing:1px;color:var(--muted);display:block;margin-bottom:5px}
+  .rel{display:flex;gap:12px;margin:16px 20px 0}
+  .rel>div{flex:1;border-radius:14px;padding:14px;border:1px solid var(--line);background:var(--white);text-align:center}
+  .rel .lb{font-family:var(--mono);font-size:10px;font-weight:800;color:var(--muted);letter-spacing:1px}
+  .rel .cp .lb{color:#3f9b57}
+  .rel .en .lb{color:var(--signal-dark)}
+  .rel .vv{font-size:16px;font-weight:900;margin-top:5px;color:var(--ink)}
+  .rel .rz{font-size:10.5px;color:var(--muted);line-height:1.45;margin-top:6px}
+  .quote{margin:16px 20px 0;text-align:center;font-size:17px;font-weight:800;color:var(--ink)}
+  .quote small{font-family:var(--mono);display:block;font-size:10px;font-weight:700;color:var(--muted);letter-spacing:1px;margin-bottom:6px}
+  /* 隐藏属性（亚军） */
+  .close{margin:16px 20px 0;background:var(--white);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+  .close .ct{font-family:var(--mono);font-size:10px;font-weight:800;color:var(--muted);letter-spacing:1px;margin-bottom:10px}
+  .close .crow{display:flex;gap:10px}
+  .close .cr{flex:1;display:flex;align-items:center;gap:9px;background:var(--frost);border-radius:12px;padding:9px 11px}
+  .close .cr .ce{font-size:26px;line-height:1}
+  .close .cr .cn{font-size:13px;font-weight:800;color:var(--ink)}
+  .close .cr .cpct{font-size:10.5px;color:var(--muted);font-weight:700}
+  .learn{background:var(--frost);border-radius:14px;padding:15px 16px;margin:16px 20px 0;font-size:13px;line-height:1.65;color:#43514a}
+  .learn b{color:var(--ink)}
+  /* jump buttons */
+  .jumps{margin:22px 20px 0}
+  .jumps .jt{font-size:13px;font-weight:800;color:var(--ink);margin:0 2px 12px;text-align:center}
+  .jbtn{display:flex;align-items:center;gap:14px;width:100%;border:0;border-radius:14px;padding:15px 16px;margin-bottom:11px;
+    cursor:pointer;text-align:left;box-shadow:var(--shadow)}
+  .jbtn .ji{font-size:26px;flex:0 0 auto}
+  .jbtn .jx{flex:1;min-width:0}
+  .jbtn .jn{font-size:15px;font-weight:800;display:flex;align-items:center;gap:6px}
+  .jbtn .js{font-size:11.5px;opacity:.88;margin-top:2px;line-height:1.4}
+  .jbtn .jarrow{font-size:20px;opacity:.55}
+  .jbtn.j2{background:var(--signal);color:#fff}
+  .jbtn.j3{background:var(--ink);color:#fff}
+  .jbtn.j1{background:var(--white);color:var(--ink);border:1.5px solid var(--line);box-shadow:none}
+  .jbtn.j1 .js{color:var(--muted);opacity:1}
+  .jbtn .lockpill{font-family:var(--mono);font-size:9px;font-weight:800;background:var(--frost);color:var(--muted);padding:2px 7px;border-radius:20px}
+  .sharebtn{display:block;width:calc(100% - 40px);margin:22px 20px 0;background:var(--white);color:var(--signal-dark);
+    border:1.6px solid var(--signal);border-radius:14px;padding:15px;font-size:15px;font-weight:800;cursor:pointer;transition:transform .1s}
+  .sharebtn:active{transform:scale(.99)}
+  .share{margin:12px 20px 0;background:var(--frost);border-radius:14px;padding:14px 15px;text-align:center;font-size:12.5px;line-height:1.65;color:#43514a}
+  .share b{color:var(--ink)}
+  .redo{background:none;border:0;color:var(--muted);font-size:13px;font-weight:700;cursor:pointer;display:block;margin:18px auto 0;text-decoration:underline}
+
+  /* ===== 分享海报界面（保存身份卡） ===== */
+  #s-share{padding:8px 0 24px}
+  .pv-top{display:flex;align-items:center;gap:10px;padding:4px 20px 6px}
+  .pv-back{background:none;border:0;color:var(--muted);font-size:14px;font-weight:700;cursor:pointer;padding:6px 0}
+  .pv-title{font-size:14px;font-weight:800;color:var(--ink)}
+  .pv-hint{margin:2px 20px 14px;font-size:12.5px;line-height:1.65;color:#43514a;background:var(--frost);border-radius:12px;padding:12px 14px;text-align:center}
+  .pv-hint b{color:var(--ink)}
+  .pv-stage{padding:0 20px;display:flex;justify-content:center}
+  .poster-canvas{width:100%;max-width:330px;height:auto;border-radius:18px;box-shadow:var(--shadow);display:block}
+  .pv-actions{padding:16px 20px 0;display:flex;flex-direction:column;gap:10px;align-items:center}
+  .pv-save{width:100%;max-width:330px;background:var(--signal);color:#fff;border:0;border-radius:14px;padding:15px;
+    font-size:15px;font-weight:800;cursor:pointer;box-shadow:0 8px 20px rgba(255,79,50,.28);transition:transform .1s}
+  .pv-save:active{transform:scale(.99)}
+  .pv-note{font-size:11.5px;color:var(--muted);text-align:center;line-height:1.55}
+  .pv-note b{color:#43514a}
+
+  /* 复合型狠人 · 平局自选 */
+  .tie{margin:16px 20px 0}
+  .tie .tt{font-size:20px;font-weight:900;text-align:center;margin:0 2px 6px}
+  .tie .td{font-size:13px;color:var(--muted);text-align:center;line-height:1.6;margin:0 10px 16px}
+  .tiepick{display:flex;align-items:center;gap:13px;width:100%;border:1.5px solid var(--line);background:var(--white);
+    border-radius:14px;padding:14px 16px;margin-bottom:11px;cursor:pointer;text-align:left;transition:border-color .15s,transform .1s}
+  .tiepick:active{transform:scale(.99)}
+  .tiepick .te{font-size:34px;flex:0 0 auto}
+  .tiepick .tn{font-size:16px;font-weight:900}
+  .tiepick .tsx{font-size:12px;color:var(--muted);line-height:1.45;margin-top:2px}
+  .tiepick .tarrow{margin-left:auto;font-size:20px;color:var(--muted)}
+
+  .toast{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);background:rgba(23,27,26,.95);color:#fff;
+    font-size:13px;padding:11px 18px;border-radius:12px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:60;max-width:80%;text-align:center;line-height:1.5;white-space:pre-line}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="device">
+  <div class="statusbar"><span>9:41</span><span class="demo">SKTI</span><span>雪 ● ●</span></div>
+  <div class="screens">
+
+    <!-- ===== COVER ===== -->
+    <section class="screen active" id="s-cover">
+      <div class="filecode">FILE&nbsp;NO.&nbsp;SKTI-2026&nbsp;·&nbsp;<b>待鉴定</b></div>
+      <div class="kicker">SKI TYPE INDICATOR</div>
+      <h1>雪场生物<br>鉴定档案<span class="dot">.</span></h1>
+      <div class="zh">你是哪种雪场生物？</div>
+      <div class="sub">一套<b>看起来很正经</b>的滑雪人格测评。<br>先报个「雪龄」，再答 12 道日常小题，把你归档成 20 种雪场生物之一——<br>至于是「<b>雪神</b>」还是「<b>伏地魔</b>」，<b>科学不背这个锅</b>。</div>
+      <div class="specimen">
+        <span class="q">🔬</span>
+        <div class="stx"><b>标本采集中……</b><span>凭第一直觉答题，系统自动完成物种归档</span></div>
+      </div>
+      <div class="meta">
+        <div><b id="cover-count">12</b><span>道题</span></div>
+        <div><b>20</b><span>种生物</span></div>
+        <div><b>1'</b><span>出档案</span></div>
+      </div>
+      <button class="btn start" onclick="openTier()">开始鉴定</button>
+      <div class="tip">纯属娱乐 · 不评水平 · 图一乐</div>
+    </section>
+
+    <!-- ===== 雪龄（打标签 · 不评水平） ===== -->
+    <section class="screen" id="s-tier">
+      <div class="pv-top">
+        <button class="pv-back" onclick="go('s-cover')">‹ 返回</button>
+        <div class="pv-title">先报个雪龄</div>
+      </div>
+      <div class="tier-body">
+        <div class="tier-avatar">⛷️</div>
+        <div class="tier-title">你滑雪多久了？</div>
+        <div class="tier-sub">这不测水平，只给鉴定结果<b>盖个标签</b>——方便你带进 AVE 建档。</div>
+        <div class="tier-list">
+          <button class="tier-opt" onclick="startQuiz('rookie')">
+            <span class="tie">🐣</span>
+            <span><strong>还没上过雪 / 刚入坑</strong><small>标签「菜鸟刚入坑」· 放心，测的就是你是谁，不是你会不会</small></span>
+          </button>
+          <button class="tier-opt" onclick="startQuiz('novice')">
+            <span class="tie">🌱</span>
+            <span><strong>1–2 个雪季</strong><small>标签「正在上头」· 初级道常客，偶尔跑个中级</small></span>
+          </button>
+          <button class="tier-opt" onclick="startQuiz('veteran')">
+            <span class="tie">🎿</span>
+            <span><strong>3–5 个雪季</strong><small>标签「老雪友」· 粉雪刻滑那些词，多少耳熟能详</small></span>
+          </button>
+          <button class="tier-opt" onclick="startQuiz('pro')">
+            <span class="tie">🏔️</span>
+            <span><strong>5 年以上 / 教练</strong><small>标签「雪场狠人」· 滑过的雪比大多数人滑过的坡还多</small></span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== QUIZ ===== -->
+    <section class="screen" id="s-quiz">
+      <div class="qtop">
+        <div class="qcount"><span id="q-idx">第 1 / 12 题</span><span class="qcat" id="q-cat">物种归档中</span></div>
+        <div class="qbar"><i id="q-bar" style="width:5%"></i></div>
+      </div>
+      <div class="qnum" id="q-tag">Q1</div>
+      <div class="qtitle" id="q-title">题目</div>
+      <div id="q-opts"></div>
+      <button class="qback" id="q-back" onclick="prevQ()" style="display:none">← 上一题</button>
+    </section>
+
+    <!-- ===== RESULT ===== -->
+    <section class="screen" id="s-result"></section>
+
+    <!-- ===== SHARE POSTER（保存身份卡） ===== -->
+    <section class="screen" id="s-share">
+      <div class="pv-top">
+        <button class="pv-back" onclick="go('s-result')">‹ 返回结果</button>
+        <div class="pv-title">分享 · 雪场身份卡</div>
+      </div>
+      <div class="pv-hint">保存你的<b>雪场身份卡</b>，看看谁是你的最佳搭档。</div>
+      <div class="pv-stage"><canvas id="poster" class="poster-canvas"></canvas></div>
+      <div class="pv-actions">
+        <button class="pv-save" onclick="savePoster()">⬇️ 保存图片</button>
+        <div class="pv-note">也可以直接截图发给雪友。</div>
+      </div>
+    </section>
+
+  </div>
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+/* ============ DATA ============ */
+/* 20 个雪场角色（纯娱乐 · 不评水平）。每个角色：emoji / 名 / 一句定位 / 典型特征 / 雪场日常 / 最佳搭档+理由 / 天敌+理由 / 口头禅 */
+const ROLES = {
+  "xueshen":{emoji:"🙏",name:"雪神",slo:"滑起来神乎其技，全场偷偷举手机拍，受人虔诚拜三拜。",
+    feat:["一出手周围就安静了，都在偷瞄","别人问的动作TA一句「顺其自然」就带过","装备不一定贵，但滑出来就是好看","从不炫耀，越低调越像大神"],
+    daily:"缆车开门先热身两趟找手感，然后随便一条道都滑成教科书，身后总跟着一串举着手机的「信徒」。",
+    cp:"雪地猿人 🦍",cpr:"一个封神一个返祖，粉雪里双双起飞，全场膜拜",
+    en:"嘴滑王者 🗣️",enr:"「你这个重心其实不对……」——大神懒得理，滑走留一脸风",
+    quote:"没什么技巧，滑多了就会了。"},
+  "xiahua":{emoji:"🐟",name:"虾滑",slo:"瞎滑一气，哪种毛病都沾一点，纯靠一腔热情硬滑。",
+    feat:["动作说不上对错，反正在动","什么道都敢上，上完什么样看天意","别人的毛病你多少都有一点","滑得开心比滑得好重要一百倍"],
+    daily:"一天下来问你练了啥，你也说不清，反正雪场跑了、雪也吃了、朋友圈也发了，快乐就完事儿。",
+    cp:"雪神 🙏",cpr:"蹭着大神学两招，学不会但快乐加倍",
+    en:"刻滑苦行僧 🧘",enr:"苦行僧看你瞎滑的样子，眉头拧成疙瘩，你还冲他挥手",
+    quote:"管他呢，滑下去再说！"},
+  "coffee":{emoji:"☕",name:"山顶咖啡师",slo:"一到山顶必须来一杯，对TA来说滑雪是配咖啡的那个「配」。",
+    feat:["山顶哪家咖啡好喝、哪个位置视野好门儿清","一天滑三趟，两趟在山顶坐着","滑雪是副业，晒杯拿铁+雪景才是正经事","朋友喊冲一趟，先「等我喝完这口」"],
+    daily:"上午上山点杯拿铁，坐窗边看别人滑；滑两趟又上来续杯，一天的运动量全在端咖啡的手腕上。",
+    cp:"雪地交际花 🎉",cpr:"咖啡厅就是主场，一杯咖啡能聊认识一整桌",
+    en:"末班车赌徒 🎰",enr:"「你还喝?!末班车要没了!」——咖啡师慢悠悠：「急啥」",
+    quote:"先喝杯咖啡，缓缓再滑。"},
+  "kacha":{emoji:"📸",name:"雪地咔嚓怪",slo:"快门按到停不下来，滑两趟能拍两百张，出片比滑行重要。",
+    feat:["包里相机三脚架稳定器比雪具还重","为一个角度能在雪里蹲半小时","滑一段拍一段，主要动作是「再来一遍」","朋友圈九宫格从不缺素材"],
+    daily:"到雪场先拍穿搭，滑行主要为了出片，中午拍午餐下午拍氛围感，晚上修图到凌晨，第二天准时发。",
+    cp:"软妹币玩家 💸",cpr:"一个装备潮一个会拍，出片效率直接翻倍",
+    en:"末班车赌徒 🎰",enr:"你还想让人家等你摆pose，人家早冲下去抢最后一趟了",
+    quote:"别动！这个角度绝了。"},
+  "social":{emoji:"🎉",name:"雪地交际花",slo:"滑一趟认识十个人，雪场到处是「朋友」，气氛像开年会。",
+    feat:["缆车上能跟陌生人聊到山顶","雪场里一半人都是TA朋友，另一半今天就认识","约滑群比工作群还多","滑雪嘛，热闹才是灵魂"],
+    daily:"一进雪场就开始打招呼，滑一趟打八个招呼，中午组一桌吃饭，晚上还能再攒一个局。",
+    cp:"山顶咖啡师 ☕",cpr:"咖啡厅+社牛，一下午能把半个雪场都认识一遍",
+    en:"雪道独狼 🐺",enr:"「加个微信下次一起滑呗」——独狼当场想把雪板扔了跑路",
+    quote:"哎你也来啦！晚上一起吃饭啊！"},
+  "lone":{emoji:"🐺",name:"雪道独狼",slo:"一个人滑一天，不跟人说话，缆车永远独自坐。",
+    feat:["一个人来一个人走，不用等任何人","缆车宁可空着也不拼座","戴上耳机就进入无人模式","滑得好不好不重要，清静最重要"],
+    daily:"开门第一个上，全天独来独往，一句话不说也能滑得很满足，别人还没记住TA的脸TA已经走了。",
+    cp:"雪地猿人 🦍",cpr:"两个都爱一个人钻野雪，擦肩点个头，全程不说话",
+    en:"雪地交际花 🎉",enr:"社牛非要加微信非要组局，独狼的社恐当场拉满",
+    quote:"（戴上耳机）……"},
+  "gearwhale":{emoji:"💸",name:"软妹币玩家",slo:"技术可以慢慢练，装备一分不能输，钱包为热爱阵亡。",
+    feat:["雪季还没开就先剁手一套新装备","板、雪服、护目镜必须配色在线","看别人先看板，「这什么型号，弹性不错」","技术追不上，装备先追上"],
+    daily:"雪季前一个月就开始晒开箱，到雪场先摆好装备拍一张，滑不滑另说，气势必须拉满。",
+    cp:"雪地咔嚓怪 📸",cpr:"一个负责潮一个负责拍，装备大片产量爆表",
+    en:"雪场薅羊毛大师 🧧",enr:"「这也能原价买?」——两种消费观当场对线",
+    quote:"这套新的，先试试手感。"},
+  "deal":{emoji:"🧧",name:"雪场薅羊毛大师",slo:"哪个雪场、雪具店的折扣优惠都门儿清，花小钱办大事。",
+    feat:["早鸟票、联名卡、折扣券一张不落","装备专挑换季清仓和二手捡漏","能拼团绝不单买，能薅绝不原价","一套装备的钱能滑别人两个雪季"],
+    daily:"出发前先把所有优惠算一遍，到雪场熟门熟路直奔折扣，滑得开心还省了一半钱，回来群里教学。",
+    cp:"山顶咖啡师 ☕",cpr:"一个会省一个会享，省下的钱刚好够山顶那杯咖啡",
+    en:"软妹币玩家 💸",enr:"看着对方原价剁手，薅羊毛大师心疼得直嘬牙花子",
+    quote:"这个我有券，跟我买。"},
+  "pusher":{emoji:"🛼",name:"推坡艺术家",slo:"滑什么道都靠推，滑过一趟道都被推得比压雪车还平。",
+    feat:["速度全靠推坡控制，腿越抖越慢","前刃后刃换着推，就是不敢放","一条道推下来，雪都被推到两边了","膝盖是全场最累的部位"],
+    daily:"站在道口做好久心理建设，然后一路推坡下山，滑完腿抖得像筛糠，压雪车师傅看了都想递瓶水。",
+    cp:"屁滑大王 🐢",cpr:"初级道难兄难弟，一个推一个屁，谁也别笑话谁",
+    en:"雪神 🙏",enr:"大神从身边行云流水地掠过，推坡艺术家更不敢放了",
+    quote:"我推慢点，你们先走。"},
+  "voldemort":{emoji:"🧙",name:"伏地魔",slo:"摔倒了先躺会儿再说，阿瓦达啃雪瓜，起身全靠意念。",
+    feat:["一趟摔八次，姿势不带重样的","摔完不急着起，先躺平缓一缓","护臀已经换到第三个","雪道上最醒目的那摊，就是TA"],
+    daily:"滑一段摔一下，摔完仰面朝天躺一会儿看看天，缓过来再爬起来接着摔，快乐地在雪里滚一天。",
+    cp:"屁滑大王 🐢",cpr:"一个躺一个蹭，初级道上难兄难弟，摔跤经验交流大会",
+    en:"飞天茅台 🚀",enr:"人家从跳台上帅气起飞，伏地魔还在原地研究怎么站起来",
+    quote:"没事没事，我先躺会儿。"},
+  "ldr":{emoji:"💔",name:"雪板异地恋",slo:"固定器没卡紧、一摔板就飞，连滚带爬追雪板，减肥全靠追板。",
+    feat:["雪板总是自己跑路，比人滑得还远","摔一次就得徒步半个雪道去追板","上板前的固定器永远卡不利索","和雪板的关系：聚少离多"],
+    daily:"刚站稳板就飞出去了，只好连滚带爬去追，追回来卡好没滑两米又飞了，一天的运动量全在追板上。",
+    cp:"屁滑大王 🐢",cpr:"一个追板一个屁滑，谁也别嫌谁狼狈",
+    en:"末班车赌徒 🎰",enr:"你还在雪道那头追板，末班车赌徒已经冲完最后一趟了",
+    quote:"我板呢?!我板又跑了!"},
+  "talker":{emoji:"🗣️",name:"嘴滑王者",slo:"理论一套一套，滚落线勾索张口就来，上了雪道换刃像癫痫。",
+    feat:["讲起技术比教练还溜","滚落线、勾索、别、重心……名词信手拈来","真上雪，动作和嘴对不上号","看视频学的，实操再说"],
+    daily:"缆车上跟人高谈阔论立刃角度和重心前压，讲得头头是道，一到雪道上换个刃就原形毕露，嘴强王者。",
+    cp:"刻滑苦行僧 🧘",cpr:"一个爱讲一个爱练，技术话题能从山顶聊到山脚",
+    en:"雪神 🙏",enr:"对着大神点评了半天，大神一个弯滑过去，全场只信眼睛",
+    quote:"理论上，这个弯应该这样……"},
+  "monk":{emoji:"🧘",name:"刻滑苦行僧",slo:"心中无爱情、刻滑自然神，看见有人搓雪就浑身难受。",
+    feat:["满脑子都是立刃、走刃、卡宾","一条道来回刷，专抠一个弯的细节","看到有人搓雪下山，生理性皱眉","为了刻刃可以放弃社交和爱情"],
+    daily:"选一条压得漂亮的道来回刷，别人以为在刷公里，其实在抠一个弯，站边上想半天再来一趟，一练一整天。",
+    cp:"嘴滑王者 🗣️",cpr:"一个死磕实操一个满腹理论，一个弯能讨论半小时",
+    en:"虾滑 🐟",enr:"看着虾滑在道上瞎搓，苦行僧的道心当场出现裂痕",
+    quote:"还差一点，再练一趟。"},
+  "gambler":{emoji:"🎰",name:"末班车赌徒",slo:"「再滑一趟就一趟」，永远卡在缆车关门前最后一刻冲上去。",
+    feat:["嘴上说走了走了，身体在往缆车冲","永远在赌能不能赶上末班车","被压雪车追着跑是常态","一天的最后一趟总是「最后好多趟」"],
+    daily:"下午缆车快停了还在冲最后一趟，四点五十九滑到山底，压雪车已经在身后了，明天继续赌。",
+    cp:"面条雪守护者 🍜",cpr:"一个抢头趟一个抢尾趟，把雪场的头和尾都占全了",
+    en:"山顶咖啡师 ☕",enr:"「你到底滑不滑?」——咖啡师端着杯子慢悠悠，赌徒急到跳脚",
+    quote:"再来最后一趟！真的最后一趟！"},
+  "butt":{emoji:"🐢",name:"屁滑大王",slo:"小乌龟护具往身上一穿，全程屁股着地蹭下山。",
+    feat:["护臀是全套装备里最费的一件","站不稳就坐，坐下就滑，主打一个稳","陡一点的道，屁股比雪板先到","摔不疼，因为一直坐着"],
+    daily:"能站着滑的地方尽量站，站不住就一屁股坐下去蹭，一路屁滑到底，护臀磨得锃亮，人倒是全须全尾。",
+    cp:"伏地魔 🧙",cpr:"一个坐一个躺，初级道最稳的两位，稳到贴地",
+    en:"雪神 🙏",enr:"大神优雅地卡宾而过，屁滑大王在后面用屁股画龙",
+    quote:"坐下来滑，它稳啊。"},
+  "skibar":{emoji:"🍸",name:"早s晚b",slo:"白天 ski resort 滑雪，晚上 bar 喝酒蹦迪，连轴转不带停。",
+    feat:["白天在雪场蹦雪，晚上在酒吧蹦迪","体力分两半，一半给雪一半给夜","滑雪装和派对装都带着","觉可以少睡，局不能不赶"],
+    daily:"白天该滑滑该冲冲，太阳一落转场直奔酒吧，一杯接一杯蹦到后半夜，第二天顶着黑眼圈继续上雪。",
+    cp:"雪地交际花 🎉",cpr:"白天雪场晚上酒吧，两个人能把局从早排到黑",
+    en:"面条雪守护者 🍜",enr:"人家天不亮就顶门等面条雪，你才刚从酒吧回酒店躺下",
+    quote:"白天滑够，晚上接着蹦！"},
+  "flyer":{emoji:"🚀",name:"飞天茅台",slo:"专攻公园跳台，起跳那一下 BGM 自动播放「中国人能飞」。",
+    feat:["公园就是主场，一天大半时间在飞包","起跳前先酝酿，落地稳不稳看命","脑子里永远响着起飞 BGM","摔了也值，飞起来那一下最爽"],
+    daily:"开门直奔公园，一个跳台反复飞，飞一次拍一次挑最帅的那条，落地摔了拍拍雪接着上，图的就是腾空那一秒。",
+    cp:"雪地猿人 🦍",cpr:"一个天上飞一个雪里疯，公园和野雪的两位狠人",
+    en:"伏地魔 🧙",enr:"飞天茅台在空中划出弧线，伏地魔在落地区躺着，画面美得离谱",
+    quote:"BGM 走起——中国人能飞！"},
+  "gugu":{emoji:"🕳️",name:"咕咕王",slo:"「山顶见/下个雪季见/我等你」，雪圈三大谎言的形象代言人。",
+    feat:["约滑一时爽，临期全靠咕","「明天一定到」的可信度约等于零","群里最活跃，现场最难见","放鸽子理由库存丰富，从不重样"],
+    daily:"雪季群里喊得最响，约得最勤，真到日子不是睡过头就是「临时有事」，雪搭子在山顶等到花儿都谢了。",
+    cp:"早s晚b 🍸",cpr:"晚上蹦太晚，第二天约滑一起咕，天生一对",
+    en:"面条雪守护者 🍜",enr:"你说好顶门一起冲面条雪，人家等到雪都被搓烂，你还没起床",
+    quote:"我马上到！（再也没到）"},
+  "corduroy":{emoji:"🍜",name:"面条雪守护者",slo:"压雪车刚走他就到，只为那一口最纯正、没被搓过的面条雪。",
+    feat:["雪场开门第一个到，比工作人员还积极","为了第一趟面条雪能早起两小时","蹲下摸雪就知道压得纯不纯","雪质不到位，宁可不滑"],
+    daily:"天不亮到停车场，缆车门口蹲着等开门，第一趟冲下完美的面条雪心满意足，剩下的时间都在惋惜雪被搓花了。",
+    cp:"末班车赌徒 🎰",cpr:"一个抢头趟一个抢尾趟，雪场的开门和关门都归他俩",
+    en:"咕咕王 🕳️",enr:"说好顶门一起冲头趟，咕咕王没影，面条雪守护者气到当场脱粉",
+    quote:"晚十分钟，这口面条雪就没了。"},
+  "apeman":{emoji:"🦍",name:"雪地猿人",slo:"一见粉雪触发返祖开关，嗷一嗓子冲进去，滑完一趟才变回人。",
+    feat:["平时挺正常，见粉雪立刻失控","冲进粉雪前会先「嗷」一声","哪儿雪深往哪儿钻，越野越兴奋","滑完浑身是雪，脸上挂着傻笑"],
+    daily:"平地上人模人样，一看到没人踩过的粉雪，眼神一变直接返祖，连滚带冲扎进去，出来时满身白、笑得像捡了钱。",
+    cp:"雪神 🙏",cpr:"一个封神一个返祖，粉雪里最疯的两位，越野越来劲",
+    en:"山顶咖啡师 ☕",enr:"粉雪就在眼前，咖啡师还在慢悠悠续杯，猿人急得直挠头",
+    quote:"嗷——！有粉雪！"}
+};
+
+/* 平局 & 展示排序优先级：越稀有/越好笑越靠前，最能传播 */
+const SHARE_PRIORITY = ["xueshen","apeman","flyer","voldemort","ldr","butt","talker","gugu","pusher","gambler","monk","skibar","corduroy","deal","gearwhale","kacha","social","lone","coffee","xiahua"];
+
+/* 20 题 · 每题 4 选项 · 单选项单角色（r = 角色id）。每角色至少有一个「主投」选项可夺冠，
+   累加得分最高者即本命；并列最高 → 交由用户自选（复合型狠人）。
+
+ /* ===== 雪龄标签（纯数据标签 · 不评能力） =====
+   startQuiz(tag) 里的 tag 只是「盖个章」放到结果卡/带回 AVE 建档，不参与角色计分，
+   更不代表水平评价。标签 icon 会随跳转带回 AVE 的「我的」页。 */
+const TAG_OPTIONS = {
+  "rookie":   {label:"菜鸟刚入坑", icon:"🐣"},
+  "novice":   {label:"正在上头",  icon:"🌱"},
+  "veteran":  {label:"老雪友",    icon:"🎿"},
+  "pro":      {label:"雪场狠人",  icon:"🏔️"},
+};
+
+/* 统一题库：12 道小题 × 每道 3 个选项，一题一票累加给对应角色。
+   20 个角色全覆盖，平局走 SHARE_PRIORITY。判分逻辑（computeResult）不受前端影响。 */
+const QUESTIONS = [
+  {q:"逮着一个晴天你能上山的日子，你第一件事是？",o:[
+    {t:"上山先来一杯，坐窗边缓缓再滑",r:"coffee"},
+    {t:"到山顶第一件事：横着竖着先来十张",r:"kacha"},
+    {t:"起大早抢雪票，该薅的羊毛一个不落",r:"deal"}]},
+  {q:"教练说「今天教你个新动作」，你反应是？",o:[
+    {t:"好，我练一天也要把它啃下来",r:"monk"},
+    {t:"行吧，你讲你的，我脑子里开始放别人的帅视频",r:"talker"},
+    {t:"啊？能不能先教我怎么不摔那么狠",r:"butt"}]},
+  {q:"一早上山，你要票先干啥？",o:[
+    {t:"赶最早那班缆车，抢一条没人踩过、平得像地毯的雪道",r:"corduroy"},
+    {t:"先看一遍还有几趟缆车能坐，末班车前面我不走",r:"gambler"},
+    {t:"鼓足勇气，从初级道一路推上去",r:"pusher"}]},
+  {q:"滑雪对你来说最有意思的是？",o:[
+    {t:"静下来跟雪待在一起的那种自由",r:"lone"},
+    {t:"跟一帮人热闹热闹，边滑边聊才充实",r:"social"},
+    {t:"冲上跳台腾空飞起来那一下，越冲越上头",r:"flyer"}]},
+  {q:"摔了之后你第一反应！",o:[
+    {t:"先躺着，雪挺凉，缓两分钟再说",r:"voldemort"},
+    {t:"追板！我板又双叒飞了！",r:"ldr"},
+    {t:"护臀一坐，干脆溜下去得了",r:"butt"}]},
+  {q:"朋友拽你去滑雪，你内心第一想法？",o:[
+    {t:"行行行，等我有空……（然后就没有然后了）",r:"gugu"},
+    {t:"我跟你说，你应该先练练你的重心平衡……",r:"talker"},
+    {t:"走！带你冲进那种松软的厚厚新雪里撒欢（其实我也第一次）",r:"apeman"}]},
+  {q:"攒了一冬天的钱准备买装备，你？",o:[
+    {t:"直接下单那块看过一年的板，好装备值得",r:"gearwhale"},
+    {t:"先等等，双十一囤券，同款能便宜三百",r:"deal"},
+    {t:"续雪卡！雪季开板比装备重要",r:"coffee"}]},
+  {q:"缆车上遇到个滑得很好的，你？",o:[
+    {t:"默默记下TA的过弯节奏，一句话不说",r:"xueshen"},
+    {t:"这是最好的社交场景，加个微信聊起来",r:"social"},
+    {t:"跟TA说「改天一起遛弯」——然后就没了下次",r:"gugu"}]},
+  {q:"朋友说「你滑得真不错」，你？",o:[
+    {t:"「还行还行，就是练得少的德行」，其实心里美滋滋",r:"xiahua"},
+    {t:"「你也去玩啊，我教你两招」，滔滔不绝讲十分钟",r:"talker"},
+    {t:"（摆手）真的一般，我还在啃基本功",r:"monk"}]},
+  {q:"滑了一天让你最上头的是？",o:[
+    {t:"在没人踩过的一片新雪里呲过去的那个瞬间",r:"apeman"},
+    {t:"第一趟踩上那条平整雪道、又滑又顺的爽感",r:"corduroy"},
+    {t:"回看自己今天拍的各种角度的帅照",r:"kacha"}]},
+  {q:"晚上雪场关灯，你？",o:[
+    {t:"转场！蹦迪吃饭连轴转，白天滑雪晚上嗨",r:"skibar"},
+    {t:"一个人把今天的视频回放一遍，悄摸复盘",r:"lone"},
+    {t:"洗洗睡，明天继续横着一点点蹭下山",r:"pusher"}]},
+  {q:"用一句话收尾，你最想说的？",o:[
+    {t:"重在快乐，别的交给天意",r:"xiahua"},
+    {t:"要不……再加一趟？就一趟",r:"gambler"},
+    {t:"菜就多练，滑得好学学我就行",r:"xueshen"}]}
+];
+
+/* ============ STATE ============ */
+let cur=0;
+let answers=new Array(QUESTIONS.length).fill(-1);
+let RESULT=null;           // {id, role} 供跳转按钮带入 App
+let USER_TAG=null;         // {label, icon} 由雪龄选择打上的标签（不参与角色计分）
+
+/* ============ FLOW ============ */
+function openTier(){ go('s-tier'); }
+function startQuiz(tag){
+  // 雪龄只打标签、不评水平：把标签存档，供结果卡展示 & 跳 AVE 建档
+  USER_TAG = TAG_OPTIONS[tag] || null;
+  document.getElementById('cover-count').textContent=QUESTIONS.length;
+  cur=0; answers=new Array(QUESTIONS.length).fill(-1); go('s-quiz'); renderQ(); }
+function go(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active'); document.querySelector('.screens').scrollTop=0;
+  const sc=document.getElementById(id); if(sc) sc.scrollTop=0; }
+
+function renderQ(){
+  const Q=QUESTIONS[cur];
+  document.getElementById('q-idx').textContent=`第 ${cur+1} / ${QUESTIONS.length} 题`;
+  document.getElementById('q-cat').textContent='物种归档中';
+  document.getElementById('q-bar').style.width=((cur+1)/QUESTIONS.length*100)+'%';
+  document.getElementById('q-tag').textContent='Q'+(cur+1);
+  document.getElementById('q-title').textContent=Q.q;
+  const box=document.getElementById('q-opts'); box.innerHTML='';
+  const keys=['A','B','C','D','E','F'];
+  Q.o.forEach((op,i)=>{
+    const d=document.createElement('div');
+    d.className='opt'+(answers[cur]===i?' sel':'');
+    d.innerHTML=`<div class="k">${keys[i]}</div><div>${op.t}</div>`;
+    d.onclick=()=>pick(i);
+    box.appendChild(d);
+  });
+  document.getElementById('q-back').style.display = cur>0 ? 'block':'none';
+  document.getElementById('s-quiz').scrollTop=0;
+}
+function pick(i){
+  answers[cur]=i;
+  document.querySelectorAll('#q-opts .opt').forEach((el,idx)=>el.classList.toggle('sel',idx===i));
+  setTimeout(()=>{
+    if(cur<QUESTIONS.length-1){ cur++; renderQ(); }
+    else{ computeResult(); }
+  },230);
+}
+function prevQ(){ if(cur>0){ cur--; renderQ(); } }
+
+/* ============ SCORING（累加投票 · 并列最高由用户自选） ============ */
+let SCORE={};   // 最近一次计分结果，供平局自选后复用「你还有点像」
+function computeResult(){
+  // 每题一票，给该选项对应角色 +1
+  const score={};
+  Object.keys(ROLES).forEach(k=>score[k]=0);
+  answers.forEach((ai,qi)=>{
+    if(ai<0) return;
+    const r=QUESTIONS[qi].o[ai].r;
+    if(r) score[r]=(score[r]||0)+1;
+  });
+  SCORE=score;
+  const topScore=Math.max(...Object.values(score));
+  // 并列最高的所有角色（按 SHARE_PRIORITY 展示排序，越稀有/好笑越靠前）
+  const winners=Object.keys(score).filter(k=>score[k]===topScore)
+    .sort((a,b)=>SHARE_PRIORITY.indexOf(a)-SHARE_PRIORITY.indexOf(b));
+  if(winners.length>1){
+    // 复合型狠人：分数打平，交给用户自己挑最想认领的那个
+    renderTie(winners, score);
+  }else{
+    finalizeResult(winners[0], score);
+  }
+}
+// 定稿某个角色为本命 → 出结果卡
+function finalizeResult(winner, score){
+  score=score||SCORE;
+  // “你还有点像”：分数>0、非本命，按分数高→低、再按 SHARE_PRIORITY，取前两名
+  const close=Object.keys(score)
+    .filter(k=>k!==winner && score[k]>0)
+    .sort((a,b)=> score[b]!==score[a] ? score[b]-score[a]
+                 : SHARE_PRIORITY.indexOf(a)-SHARE_PRIORITY.indexOf(b))
+    .slice(0,2);
+  RESULT={id:winner, role:ROLES[winner]};
+  renderResult(winner, ROLES[winner], close, score);
+}
+
+/* ============ RENDER TIE（并列最高 · 用户自选） ============ */
+function renderTie(winners, score){
+  const picks = winners.map(k=>`
+    <button class="tiepick" onclick="pickTie('${k}')">
+      <span class="te">${ROLES[k].emoji}</span>
+      <span><span class="tn">${ROLES[k].name}</span><span class="tsx">${ROLES[k].slo}</span></span>
+      <span class="tarrow">›</span>
+    </button>`).join('');
+  const html=`
+  <div class="rhead">
+    <div class="code">鉴定结果 · 复合型</div>
+    <div class="emoji">🎭</div>
+    <div class="nm">复合型狠人</div>
+    <div class="slo">测下来你有 ${winners.length} 种雪场生物打成平手——这种混血狠人不好归档。挑一个你最想认领的，盖章生效。</div>
+  </div>
+  <div class="tie">
+    <div class="td" style="margin-top:16px">👇 以下 ${winners.length} 个角色得分相同，选你最爱的那个</div>
+    ${picks}
+  </div>
+  <button class="redo" onclick="go('s-cover')">重新测一次</button>`;
+  const el=document.getElementById('s-result');
+  el.innerHTML=html; el.scrollTop=0;
+  go('s-result');
+}
+function pickTie(id){ finalizeResult(id, SCORE); }
+
+/* ============ RENDER RESULT ============ */
+function renderResult(id, role, close, score){
+  const featHTML = role.feat.map(f=>`<div class="feat">${f}</div>`).join('');
+  const closeHTML = close.length ? `
+  <div class="close">
+    <div class="ct">HIDDEN TRAITS · 你身上还有这些影子</div>
+    <div class="crow">
+      ${close.map(k=>`<div class="cr"><span class="ce">${ROLES[k].emoji}</span><div><div class="cn">${ROLES[k].name}</div><div class="cpct">也有点像</div></div></div>`).join('')}
+    </div>
+  </div>` : '';
+
+  const html=`
+  <div class="rhead">
+    <div class="stamp">已鉴定<small>VERIFIED</small></div>
+    <div class="code">SKTI · 雪场生物鉴定档案</div>
+    <div class="emoji">${role.emoji}</div>
+    <div class="nm">${role.name}</div>
+    <div class="slo">${role.slo}</div>
+    ${USER_TAG ? `<div class="rhead-tag">${USER_TAG.icon} 雪龄 ${USER_TAG.label}</div>` : ''}
+  </div>
+
+  <div class="card">
+    <div class="ch">SPECIMEN TRAITS · 典型特征</div>
+    <div class="cb">${featHTML}</div>
+  </div>
+
+  <div class="daily"><b>FIELD NOTES · 雪场日常</b>${role.daily}</div>
+
+  <div class="rel">
+    <div class="cp"><div class="lb">最佳搭档</div><div class="vv">${role.cp}</div><div class="rz">${role.cpr}</div></div>
+    <div class="en"><div class="lb">天敌</div><div class="vv">${role.en}</div><div class="rz">${role.enr}</div></div>
+  </div>
+
+  <div class="quote"><small>CATCHPHRASE · 口头禅</small>「${role.quote}」</div>
+
+  ${closeHTML}
+
+  <div class="learn">😎 <b>${role.name}</b> 只是图一乐的角色鉴定，可不代表你真实水平。真想知道自己滑得咋样、每个弯差在哪，去 <b>AVE</b> 上传段视频，让 AI 认真给你看看。</div>
+
+  <div class="jumps">
+    <div class="jt">带着「${role.name}」的身份，进 AVE 干点啥 👇</div>
+    <button class="jbtn j1" onclick="jump('game')">
+      <div class="ji">🎮</div>
+      <div class="jx"><div class="jn">去雪道滑一圈</div><div class="js">雪线狂奔，穿过旗门、躲开障碍</div></div>
+      <div class="jarrow">›</div>
+    </button>
+    <button class="jbtn j2" onclick="jump('analyze')">
+      <div class="ji">🎬</div>
+      <div class="jx"><div class="jn">看看你的动作到底啥水平</div><div class="js">上传滑行视频，AI 逐段诊断 + 3D 对照标准动作</div></div>
+      <div class="jarrow">›</div>
+    </button>
+    <button class="jbtn j3" onclick="jump('claim')">
+      <div class="ji">🎁</div>
+      <div class="jx"><div class="jn">领取你的专属形象 + 首次福利</div><div class="js">解锁「${role.name}」形象卡，新人免费分析额度</div></div>
+      <div class="jarrow">›</div>
+    </button>
+  </div>
+
+  <button class="sharebtn" onclick="openPoster()">📸 生成我的雪场身份卡</button>
+  <div class="share">把身份卡发给雪友，看看你俩是<b>最佳搭档</b>还是<b>天敌</b>。</div>
+
+  <button class="redo" onclick="go('s-cover')">重新测一次</button>
+  `;
+  const el=document.getElementById('s-result');
+  el.innerHTML=html;
+  go('s-result');
+}
+
+/* ============ JUMP TO AVE ============ */
+function jump(where){
+  if(where==='game'){
+    window.location.href='../rush/index.html';
+    return;
+  }
+  // ②③ 跳到 AVE 原型的对应功能，带上 SKTI 角色名/emoji/雪龄标签（原型的「我的」页据此发形象+福利）
+  const fn = where==='claim' ? 'profile' : 'analyze';
+  const nm = RESULT ? encodeURIComponent(RESULT.role.name) : '';
+  const em = RESULT ? encodeURIComponent(RESULT.role.emoji) : '';
+  const tg = USER_TAG ? encodeURIComponent(USER_TAG.label) : '';
+  const target=`../ave/index.html?from=skti&fn=${fn}&sktiname=${nm}&sktiemoji=${em}${tg?`&sktitag=${tg}`:''}`;
+  toast('正在进入 AVE …');
+  setTimeout(()=>{ window.location.href=target; },600);
+}
+
+/* ============ TOAST ============ */
+let toastT=null;
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),2600);
+}
+
+/* ============ SHARE POSTER（身份卡海报 + 保存图片） ============ */
+let POSTER_ROLE=null;
+
+function openPoster(){
+  if(!RESULT){ return; }
+  POSTER_ROLE=RESULT.role;
+  go('s-share');
+  drawPoster(POSTER_ROLE);
+}
+
+function rr(x,X,Y,W,H,r){ x.beginPath();
+  x.moveTo(X+r,Y); x.arcTo(X+W,Y,X+W,Y+H,r); x.arcTo(X+W,Y+H,X,Y+H,r);
+  x.arcTo(X,Y+H,X,Y,r); x.arcTo(X,Y,X+W,Y,r); x.closePath(); }
+
+function ellip(x,t,max){ if(x.measureText(t).width<=max) return t;
+  let s=t; while(s.length>1 && x.measureText(s+'…').width>max){ s=s.slice(0,-1); } return s+'…'; }
+
+/* 居中/左对齐自动换行；返回下一行的 y。align 缺省 center */
+function wrap(x,t,X,Y,max,lh,maxLines,align){
+  align=align||'center'; x.textAlign=align;
+  const chars=[...t]; let line='', lines=[];
+  for(const c of chars){ const test=line+c;
+    if(x.measureText(test).width>max && line){ lines.push(line); line=c; }
+    else line=test; }
+  if(line) lines.push(line);
+  if(lines.length>maxLines){ lines=lines.slice(0,maxLines);
+    lines[maxLines-1]=ellip(x,lines[maxLines-1],max); }
+  lines.forEach((ln,i)=>x.fillText(ln,X,Y+i*lh));
+  return Y+lines.length*lh;
+}
+
+function drawStamp(x,cx,cy){
+  x.save(); x.translate(cx,cy); x.rotate(-13*Math.PI/180);
+  x.strokeStyle='#ff4f32'; x.lineWidth=3; rr(x,-66,-34,132,68,11); x.stroke();
+  x.fillStyle='#ff4f32'; x.textAlign='center';
+  x.textBaseline='middle'; x.font='900 30px "PingFang SC",sans-serif'; x.fillText('已鉴定',0,-7);
+  x.font='800 12px Inter,sans-serif'; x.fillText('V E R I F I E D',0,20);
+  x.restore(); x.textBaseline='top';
+}
+
+function drawPoster(role){
+  const cv=document.getElementById('poster');
+  const S=2, W=720, H=1180;
+  cv.width=W*S; cv.height=H*S;
+  const x=cv.getContext('2d'); x.scale(S,S);
+  const cx=W/2, headH=470;
+  x.textBaseline='top';
+
+  /* 底 */
+  x.fillStyle='#f4f7f5'; x.fillRect(0,0,W,H);
+  /* 深色档案封头 */
+  x.fillStyle='#171b1a'; x.fillRect(0,0,W,headH);
+  /* 顶栏：档案号 + 盖章 */
+  x.fillStyle='#8bd7d1'; x.font='700 20px "PingFang SC",Inter,sans-serif'; x.textAlign='left';
+  x.fillText('SKTI · 雪场生物鉴定档案',44,42);
+  drawStamp(x, W-108, 74);
+  /* 大 emoji */
+  x.textAlign='center'; x.font='128px "Apple Color Emoji","PingFang SC",sans-serif';
+  x.fillText(role.emoji, cx, 96);
+  /* 角色名 */
+  x.fillStyle='#ffffff'; x.font='900 62px "PingFang SC",Inter,sans-serif';
+  x.fillText(role.name, cx, 258);
+  /* 一句定位 */
+  x.fillStyle='rgba(255,255,255,.82)'; x.font='400 23px "PingFang SC",Inter,sans-serif';
+  wrap(x, role.slo, cx, 338, 600, 33, 3);
+
+  /* 口头禅 */
+  x.fillStyle='#9aa5a0'; x.font='800 15px Inter,"PingFang SC",sans-serif'; x.textAlign='left';
+  x.fillText('CATCHPHRASE · 口头禅',44,505);
+  x.fillStyle='#171b1a'; x.font='800 29px "PingFang SC",Inter,sans-serif';
+  const qy=wrap(x, '「'+role.quote+'」', 44, 538, 632, 42, 2, 'left');
+
+  /* 典型特征（取前 2 条） */
+  let fy=Math.max(qy+22, 640);
+  x.fillStyle='#9aa5a0'; x.font='800 15px Inter,"PingFang SC",sans-serif';
+  x.fillText('SPECIMEN TRAITS · 典型特征',44,fy); fy+=34;
+  x.font='500 22px "PingFang SC",sans-serif'; x.fillStyle='#3a463f';
+  (role.feat||[]).slice(0,2).forEach(f=>{
+    x.fillStyle='#ff4f32'; x.fillText('✓',44,fy);
+    x.fillStyle='#3a463f'; x.fillText(ellip(x,f,588),74,fy); fy+=38;
+  });
+
+  const cardY=H-306;
+  const pairings=[['最佳搭档',role.cp,role.cpr],['天敌',role.en,role.enr]];
+  pairings.forEach(([label,name,reason],i)=>{
+    const left=32+i*336;
+    x.fillStyle='#ffffff';
+    rr(x,left,cardY,320,232,20);
+    x.fill();
+    x.fillStyle=i?'#c64227':'#15736b';
+    x.font='700 19px "PingFang SC",sans-serif';
+    x.fillText(label,left+20,cardY+24);
+    x.fillStyle='#171b1a';
+    x.font='800 27px "PingFang SC",sans-serif';
+    x.fillText(name,left+20,cardY+62,280);
+    x.fillStyle='#43514a';
+    x.font='500 20px "PingFang SC",sans-serif';
+    wrap(x,reason,left+20,cardY+112,280,28,4,'left');
+  });
+
+  /* 页脚 */
+  x.fillStyle='#9aa5a0'; x.font='700 15px Inter,"PingFang SC",sans-serif'; x.textAlign='center';
+  x.fillText('AVE · SKTI 雪场生物鉴定档案 · 纯属娱乐 图一乐', cx, H-46);
+}
+
+function savePoster(){
+  const cv=document.getElementById('poster');
+  if(!cv || !cv.width){ toast('海报还没生成好，稍等一下'); return; }
+  const name=POSTER_ROLE?POSTER_ROLE.name:'身份卡';
+  cv.toBlob(function(b){
+    if(!b){ toast('保存失败，试试长按图片保存'); return; }
+    const url=URL.createObjectURL(b);
+    const a=document.createElement('a');
+    a.href=url; a.download='SKTI-'+name+'-身份卡.png';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1200);
+    toast('已保存身份卡 📸  发朋友圈吧');
+  },'image/png');
+}
+</script>
+</body>
+</html>

@@ -162,7 +162,12 @@ const explorations = [
       ["从 AVE 到「耍起」", "后来我把方案简化为学员端和教练工作台，方便学员按阶段练习。SKTI 让雪友用滑行习惯生成滑雪人格卡，「雪线狂奔」则用绕旗门、躲障碍做成了一款小游戏。"]
     ],
     preview: "滑雪训练原型",
-    prototype: ["体验原型", "demos/ave/index.html"],
+    prototype: ["体验 AVE", "demos/ave/index.html"],
+    related: {
+      "play-interface": ["体验耍起", "demos/play/index.html"],
+      "skti-interface": ["测滑雪人格", "demos/skti/index.html"],
+      "rush-interface": ["开始游戏", "demos/rush/index.html"]
+    },
     walkthrough: [
       ["ave-course","准备上雪","先开始记录，滑行中也可以加入课程。","开始记录"],
       ["ave-track","记录这一趟","整趟滑行共用一条轨迹。滑完这一趟，可以再看动作。","查看动作诊断"],
