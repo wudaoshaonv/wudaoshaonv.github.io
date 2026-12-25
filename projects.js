@@ -38,7 +38,7 @@ const projects = [
       ["stock-review","盘后复盘","按时段收到市场总结，收盘后看涨跌分布、板块表现和资金流向。"]
     ],
     phones: true,
-    link: ["访问产品","https://zhixuanguai.com/"],
+    link: ["访问智选股官网","https://zhixuanguai.com/"],
     modules: [
       ["选股广场", [
         ["stock-categories","策略分类","按投资风格找策略，切换到同一周期比较表现。"],

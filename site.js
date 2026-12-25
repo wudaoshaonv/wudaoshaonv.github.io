@@ -40,7 +40,10 @@ for (const theme of all(".themes input")) {
   theme.addEventListener("change", () => setPreference("skin", theme.value));
 }
 
+let collageFrame;
 function resetCollage() {
+  cancelAnimationFrame(collageFrame);
+  collageFrame = 0;
   collage.style.removeProperty("--dx");
   collage.style.removeProperty("--dy");
 }
@@ -60,10 +63,13 @@ motion.addEventListener("change", () => {
 });
 
 intro.addEventListener("pointermove", event => {
-  if (!motion.checked || event.pointerType !== "mouse") return;
-  const box = intro.getBoundingClientRect();
-  collage.style.setProperty("--dx", ((event.clientX - box.left) / box.width - .5) * 28 + "px");
-  collage.style.setProperty("--dy", ((event.clientY - box.top) / box.height - .5) * 24 + "px");
+  if (!motion.checked || event.pointerType !== "mouse" || collageFrame) return;
+  collageFrame = requestAnimationFrame(() => {
+    collageFrame = 0;
+    const box = intro.getBoundingClientRect();
+    collage.style.setProperty("--dx", ((event.clientX - box.left) / box.width - .5) * 28 + "px");
+    collage.style.setProperty("--dy", ((event.clientY - box.top) / box.height - .5) * 24 + "px");
+  });
 });
 intro.addEventListener("pointerleave", resetCollage);
 
@@ -94,6 +100,12 @@ function scatterStars(event) {
   }
 }
 
+for (const image of all(".me, .snapshot img")) {
+  const reveal = () => image.classList.remove("preview");
+  if (image.complete && image.naturalWidth) reveal();
+  else image.addEventListener("load", reveal, {once:true});
+}
+
 one(".portrait").addEventListener("click", event => {
   portraitIndex = (portraitIndex+1)%portraits.length;
   const [file,label] = portraits[portraitIndex];
@@ -110,6 +122,13 @@ one(".portrait").addEventListener("click", event => {
 });
 const track = one(".ribbon-track");
 track.append(track.firstElementChild.cloneNode(true));
+if ("IntersectionObserver" in window) {
+  const animations = new IntersectionObserver(entries => {
+    for (const entry of entries) entry.target.classList.toggle("offscreen", !entry.isIntersecting);
+  });
+  animations.observe(intro);
+  animations.observe(one(".ribbon"));
+}
 
 function setMenu(isOpen) {
   menu.setAttribute("aria-expanded",isOpen);
@@ -137,14 +156,18 @@ document.addEventListener("keydown",e=>{
 
 const navLinks = all("#nav a");
 const sections = navLinks.map(link=>one(link.hash));
-function trackSection(){
+let currentSection;
+function markSection() {
   const section = sections.filter(el=>el.getBoundingClientRect().top<=135).at(-1);
+  if (section === currentSection) return;
+  currentSection = section;
   navLinks.forEach(link=>link.classList.toggle("active",section?.id===link.hash.slice(1)));
 }
-window.addEventListener("scroll",trackSection,{passive:true});
+window.addEventListener("scroll",markSection,{passive:true});
 
-function picture(name,cls="",alt="") {
-  return '<img decoding="sync" src="assets/'+name+'.webp" class="'+cls+'" alt="'+alt+'">';
+function picture(name,cls="",alt="",priority="auto") {
+  const load = priority === "high" ? 'fetchpriority="high"' : 'loading="lazy" fetchpriority="'+priority+'"';
+  return '<img '+load+' decoding="async" src="assets/'+name+'.webp" class="'+cls+'" alt="'+alt+'">';
 }
 
 function coverFor(item) {
@@ -183,7 +206,7 @@ function projectCard(item) {
     <span class="project-title">${item.title}${arrow}</span>
     <span class="project-desc">${item.desc}</span>
   </button>`;
-  if (item.id !== "lead") return card;
+  if (!item.link) return card;
   return `<div class="linked-project">${card}
     <a href="${item.link[1]}" target="_blank" rel="noopener noreferrer">${item.link[0]}${arrow}</a>
   </div>`;
@@ -197,7 +220,7 @@ function productTour(modules) {
     const tiles = features.map(([file,title,caption,focus]) => {
       const crop = focus == null ? "" : ` class="crop" style="--focus:${focus}%"`;
       return `<button class="tour-screen" aria-label="放大查看${title}" aria-haspopup="dialog">
-        <span class="tour-shot"><img src="assets/${file}.webp" alt="${caption}"${crop}></span>
+        <span class="tour-shot"><img loading="lazy" decoding="async" src="assets/${file}.webp" alt="${caption}"${crop}></span>
         <b>${title}</b>
       </button>`;
     }).join("");
@@ -228,7 +251,7 @@ function previewScreens(screens, start, context) {
     const [file,title,caption,action] = screens[index];
     const last = index === screens.length-1;
     resetZoom();
-    zoom.innerHTML = picture(file,"",title);
+    zoom.innerHTML = picture(file,"",title,"high");
     one("#image-context").textContent = context;
     one("#image-title").textContent = title;
     one("#image-caption").textContent = caption;
@@ -313,7 +336,7 @@ function mediaFor(item){
   }
   if(item.film){
     return `<figure class="case-media">
-      <video controls playsinline preload="metadata" aria-label="${item.caption}" poster="assets/${item.poster}.webp" src="films/${item.film}.mp4"></video>
+      <video controls playsinline preload="none" aria-label="${item.caption}" poster="assets/${item.poster}.webp" src="films/${item.film}.mp4"></video>
       <figcaption class="case-caption">${item.caption}</figcaption>
     </figure>`;
   }
@@ -357,12 +380,15 @@ function galleryFor(item) {
   const demo = item.demo
     ? `<video hidden id="demo-film" controls playsinline preload="none" aria-label="${item.source[0]}" poster="assets/${item.gallery[0][0]}.webp" src="films/${item.demo}.mp4"></video>`
     : "";
-  const slides = item.gallery.map(([file,title,description]) =>
-    `<figure>
-      <a href="assets/${file}.webp" target="_blank" rel="noopener" aria-label="放大查看${title}">${picture(file,"",title)}</a>
+  const visible = item.phones && window.matchMedia("(min-width:721px)").matches ? 3 : 1;
+  const slides = item.gallery.map(([file,title,description],index) => {
+    const previewFile = item.id === "stock" ? "preview/"+file : file;
+    const image = picture(previewFile,"",title,index < visible ? "high" : "low");
+    return `<figure>
+      <a href="assets/${file}.webp" target="_blank" rel="noopener" aria-label="放大查看${title}">${image}</a>
       <figcaption class="screen-note"><b>${title}</b>${description}</figcaption>
-    </figure>`
-  ).join("");
+    </figure>`;
+  }).join("");
   return `<div class="case-media ${item.source?"public-gallery":""}">
     ${preview}
     ${source}
@@ -529,7 +555,7 @@ function showDetail(item) {
   const heading=`<h2 id="case-name">${item.title}</h2>`;
   const introText=`<p class="case-intro">${item.intro}</p>`;
   const intro=item.illustration
-    ? `<div class="illustrated-intro">${picture(item.illustration[0],"",item.illustration[1])}${introText}</div>`
+    ? `<div class="illustrated-intro">${picture(item.illustration[0],"",item.illustration[1],"high")}${introText}</div>`
     : introText;
   const contribution=item.contribution ? `<p class="contribution">${item.contribution}</p>` : "";
   const action=item.link
@@ -644,7 +670,7 @@ async function copyText(value,label){
 }
 one(".timeline").innerHTML=profile.roles.map(([date,org,title,content,extra])=>{
   const more=extra ? one("#entry-"+extra).innerHTML : "";
-  const logo=profile.logos[org] ? `<img src="${profile.logos[org]}" alt="">` : "";
+  const logo=profile.logos[org] ? `<img loading="lazy" decoding="async" src="${profile.logos[org]}" alt="">` : "";
   return `<article>
     <time>${date}</time><div><h3>${org}${logo}</h3><small>${title}</small></div>
     ${content ? `<div class="role-story"><p>${content}</p>${more}</div>` : ""}
@@ -652,5 +678,5 @@ one(".timeline").innerHTML=profile.roles.map(([date,org,title,content,extra])=>{
 }).join("");
 one(".reach").innerHTML='<a class="btn" href="mailto:'+profile.email+'">'+profile.email+arrow+'</a><button class="copy-mail">复制邮箱</button>';
 one(".copy-mail").addEventListener("click",()=>copyText(profile.email,"邮箱"));
-trackSection();
+markSection();
 route();
